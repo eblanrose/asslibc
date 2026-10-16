@@ -1,0 +1,7 @@
+interop_server: listening on 127.0.0.1:47999
+interop_server: handshaking as server...
+interop_server: handshake OK version=0x0303 cipher=0xc02f alpn=http/1.1 sni=(none)
+interop_server: recv 24 bytes
+interop_server: echoed 19 bytes
+interop_server: recv 4 bytes
+OK

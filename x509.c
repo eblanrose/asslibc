@@ -181,10 +181,10 @@ static int parse_time(const asn1_node *n, assl_x509_time *t) {
     if (n->tag == ASN1_TAG_UTCTIME) {
         t->year = (s[0]-'0')*10 + (s[1]-'0');
         t->year += (t->year < 50) ? 2000 : 1900;
-        p = s + 2; 
+        p = s + 2;
     } else if (n->tag == ASN1_TAG_GENERALIZED) {
         t->year = (s[0]-'0')*1000 + (s[1]-'0')*100 + (s[2]-'0')*10 + (s[3]-'0');
-        p = s + 4; 
+        p = s + 4;
     } else return -1;
     t->month = (p[0]-'0')*10 + (p[1]-'0');
     t->day   = (p[2]-'0')*10 + (p[3]-'0');
@@ -250,6 +250,37 @@ static int parse_pubkey(const asn1_node *spki, assl_x509_cert *cert) {
     uint32_t oids[8];
     int nc = asn1_read_oid(&algo_oid, oids, 8);
     if (nc <= 0) return -1;
+    {
+        static const uint32_t oid_ec_pubkey[] = {1, 2, 840, 10045, 2, 1};
+        static const uint32_t oid_prime256v1[] = {1, 2, 840, 10045, 3, 1, 7};
+        if (oid_eq(oids, (size_t)nc, oid_ec_pubkey, 6)) {
+
+            const uint8_t *pp = algo_seq.value;
+            const uint8_t *pend = algo_seq.value + algo_seq.len;
+            int seen = 0, okcurve = 0;
+            while (pp < pend) {
+                asn1_node item;
+                if (asn1_parse(pp, (size_t)(pend - pp), &item) < 0) break;
+                if (item.tag == ASN1_TAG_OID) {
+                    seen++;
+                    if (seen == 2) {
+                        uint32_t po[8];
+                        int pcnt = asn1_read_oid(&item, po, 8);
+                        if (pcnt > 0 && oid_eq(po, (size_t)pcnt, oid_prime256v1, 7)) okcurve = 1;
+                    }
+                }
+                pp = item.end;
+            }
+            if (!okcurve) return -1;
+            const uint8_t *bp = bitstr.value;
+            size_t blen2 = bitstr.len;
+            if (blen2 != 66 || bp[0] != 0x00 || bp[1] != 0x04) return -1;
+            memcpy(cert->ec_pub, bp + 2, 64);
+            if (assl_p256_on_curve(cert->ec_pub) != 1) return -1;
+            cert->pk_algo = ASSL_X509_PK_EC;
+            return 0;
+        }
+    }
     if (oid_eq(oids, (size_t)nc, oid_rsa_enc, 7)) {
         cert->pk_algo = ASSL_X509_PK_RSA;
     } else {
@@ -449,10 +480,10 @@ int assl_x509_parse(assl_x509_cert *cert, const uint8_t *der, size_t len) {
         if (vlen <= 0) return -1;
         cert->version = 0;
         for (int i = 0; i < vlen; i++) cert->version = (cert->version << 8) | vbuf[i];
-        cert->version += 1; 
+        cert->version += 1;
         tp = ver.end;
     } else {
-        cert->version = 1; 
+        cert->version = 1;
     }
 
     asn1_node serial;
@@ -1141,7 +1172,7 @@ static int der_build_spki(der_buf *b, const assl_rsa_key *key) {
     der_buf bitstr_buf;
     if (der_init(&bitstr_buf, 512 + 10)) { free(key_seq.buf); free(algo_buf.buf); return -1; }
     der_write_tag_len(&bitstr_buf, ASN1_TAG_BIT_STRING, key_seq.len + 1);
-    der_write_u8(&bitstr_buf, 0); 
+    der_write_u8(&bitstr_buf, 0);
     der_write(&bitstr_buf, key_seq.buf, key_seq.len);
     free(key_seq.buf);
 
@@ -1192,8 +1223,8 @@ static int der_build_validity(der_buf *b, const assl_x509_validity *v) {
     return 0;
 }
 
-#define ASN1_GN_DNS  0x82   /* [2] dNSName     IA5String */
-#define ASN1_GN_IP   0x87   /* [7] iPAddress   OCTET STRING */
+#define ASN1_GN_DNS  0x82
+#define ASN1_GN_IP   0x87
 
 static int der_write_general_name(der_buf *b, const char *name) {
     if (!name || !*name) return -1;
@@ -1298,7 +1329,7 @@ static int der_build_tbs(der_buf *b, const assl_x509_params *params,
 
     der_buf ver_buf;
     if (der_init(&ver_buf, 8)) return -1;
-    der_write_integer_u32(&ver_buf, 2); 
+    der_write_integer_u32(&ver_buf, 2);
     der_buf ver_ctx;
     if (der_init(&ver_ctx, 16)) { free(ver_buf.buf); return -1; }
     der_write_tag_len(&ver_ctx, ASN1_TAG_CTX0, ver_buf.len);
@@ -1419,7 +1450,7 @@ int assl_x509_generate(const assl_x509_params *params,
     der_buf sigbit_buf;
     if (der_init(&sigbit_buf, siglen + 10)) { free(sigalgo_buf.buf); free(tbs_buf.buf); return -1; }
     der_write_tag_len(&sigbit_buf, ASN1_TAG_BIT_STRING, siglen + 1);
-    der_write_u8(&sigbit_buf, 0); 
+    der_write_u8(&sigbit_buf, 0);
     der_write(&sigbit_buf, sig, siglen);
 
     size_t cert_total = tbs_buf.len + sigalgo_buf.len + sigbit_buf.len;

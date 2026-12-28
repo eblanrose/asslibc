@@ -69,7 +69,7 @@ static inline void tst_ignore_sigpipe(void) { (void)0; }
 #define tst_watchdog_arm(fn)    ((void)(fn))
 #define tst_watchdog_cancel()   ((void)0)
 
-#else /* POSIX */
+#else
 
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -101,4 +101,4 @@ static inline void tst_ignore_sigpipe(void) { signal(SIGPIPE, SIG_IGN); }
 
 #endif
 
-#endif /* TESTSOCKET_H */
+#endif

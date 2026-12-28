@@ -12,7 +12,7 @@ PORT=24431
 RUN=""
 if command -v timeout >/dev/null 2>&1; then RUN="timeout 30"; fi
 
-for ver in tls1.3 tls1.2; do
+for ver in tls1.3 tls1.2 tls1.1 tls1.0; do
     PORT=$((PORT + 1))
     $RUN ./interop_server "$PORT" "$ver" >/dev/null 2>&1 &
     SPID=$!

@@ -458,12 +458,38 @@ static void h_sha384_final(void *c, void *o)                 { assl_sha384_final
 static void h_sha512_init(void *c)                           { assl_sha512_init((assl_sha512_ctx *)c); }
 static void h_sha512_final(void *c, void *o)                 { assl_sha512_final((assl_sha512_ctx *)c, (uint8_t *)o); }
 
+static void h_sha3_224_init(void *c) { assl_sha3_224_init((assl_sha3_ctx *)c); }
+static void h_sha3_256_init(void *c) { assl_sha3_256_init((assl_sha3_ctx *)c); }
+static void h_sha3_384_init(void *c) { assl_sha3_384_init((assl_sha3_ctx *)c); }
+static void h_sha3_512_init(void *c) { assl_sha3_512_init((assl_sha3_ctx *)c); }
+
+static void h_sha3_update(void *c, const void *d, size_t n) {
+    assl_sha3_224_update((assl_sha3_ctx *)c, d, n);
+}
+static void h_sha3_final(void *c, void *o) {
+    assl_sha3_224_final((assl_sha3_ctx *)c, (uint8_t *)o);
+}
+
+static void h_blake2b_256_init(void *c) { (void)assl_blake2b_init((assl_blake2b_ctx *)c, 32); }
+static void h_blake2b_384_init(void *c) { (void)assl_blake2b_init((assl_blake2b_ctx *)c, 48); }
+static void h_blake2b_512_init(void *c) { (void)assl_blake2b_init((assl_blake2b_ctx *)c, 64); }
+static void h_blake2b_update(void *c, const void *d, size_t n) { (void)assl_blake2b_update((assl_blake2b_ctx *)c, d, n); }
+static void h_blake2b_final(void *c, void *o) { (void)assl_blake2b_final((assl_blake2b_ctx *)c, o); }
+
+
 static const assl_hash_ops assl_hash_ops_table[ASSL_H_COUNT] = {
     [ASSL_H_MD5]    = { 64,  16, h_md5_init,    h_md5_update,    h_md5_final    },
     [ASSL_H_SHA1]   = { 64,  20, h_sha1_init,   h_sha1_update,   h_sha1_final   },
     [ASSL_H_SHA256] = { 64,  32, h_sha256_init, h_sha256_update, h_sha256_final },
     [ASSL_H_SHA384] = { 128, 48, h_sha384_init, h_sha512_update, h_sha384_final },
     [ASSL_H_SHA512] = { 128, 64, h_sha512_init, h_sha512_update, h_sha512_final },
+    [ASSL_H_SHA3_224] = { 144, 28, h_sha3_224_init, h_sha3_update, h_sha3_final },
+    [ASSL_H_SHA3_256] = { 136, 32, h_sha3_256_init, h_sha3_update, h_sha3_final },
+    [ASSL_H_SHA3_384] = { 104, 48, h_sha3_384_init, h_sha3_update, h_sha3_final },
+    [ASSL_H_SHA3_512] = { 72,  64, h_sha3_512_init, h_sha3_update, h_sha3_final },
+    [ASSL_H_BLAKE2B_256] = { 128, 32, h_blake2b_256_init, h_blake2b_update, h_blake2b_final },
+    [ASSL_H_BLAKE2B_384] = { 128, 48, h_blake2b_384_init, h_blake2b_update, h_blake2b_final },
+    [ASSL_H_BLAKE2B_512] = { 128, 64, h_blake2b_512_init, h_blake2b_update, h_blake2b_final },
 };
 
 const assl_hash_ops *assl_hash_ops_of(assl_hash_t h) {

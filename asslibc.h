@@ -41,9 +41,45 @@ typedef enum {
     ASSL_H_SHA256,
     ASSL_H_SHA384,
     ASSL_H_SHA512,
+    ASSL_H_SHA3_224,
+    ASSL_H_SHA3_256,
+    ASSL_H_SHA3_384,
+    ASSL_H_SHA3_512,
+    ASSL_H_BLAKE2B_256,
+    ASSL_H_BLAKE2B_384,
+    ASSL_H_BLAKE2B_512,
     ASSL_H_COUNT
 } assl_hash_t;
 
+
+typedef struct {
+    uint8_t s[256];
+    unsigned i, j;
+} assl_rc4_ctx;
+
+void assl_rc4_init(assl_rc4_ctx *ctx, const uint8_t *key, size_t keylen);
+void assl_rc4_crypt(assl_rc4_ctx *ctx, const uint8_t *in, uint8_t *out, size_t len);
+
+typedef struct {
+    uint64_t subkeys[16];
+} assl_des_ctx;
+
+typedef struct {
+    uint64_t k1[16];
+    uint64_t k2[16];
+    uint64_t k3[16];
+} assl_des3_ctx;
+
+void assl_des_setkey(assl_des_ctx *ctx, const uint8_t key[8]);
+void assl_des_encrypt(const assl_des_ctx *ctx, const uint8_t in[8], uint8_t out[8]);
+void assl_des_decrypt(const assl_des_ctx *ctx, const uint8_t in[8], uint8_t out[8]);
+void assl_des3_setkey(assl_des3_ctx *ctx, const uint8_t key[24]);
+void assl_des3_encrypt(const assl_des3_ctx *ctx, const uint8_t in[8], uint8_t out[8]);
+void assl_des3_decrypt(const assl_des3_ctx *ctx, const uint8_t in[8], uint8_t out[8]);
+void assl_des3_cbc_encrypt(const assl_des3_ctx *ctx, const uint8_t iv[8],
+                           const uint8_t *in, size_t len, uint8_t *out);
+void assl_des3_cbc_decrypt(const assl_des3_ctx *ctx, const uint8_t iv[8],
+                           const uint8_t *in, size_t len, uint8_t *out);
 typedef struct {
     uint32_t state[4];
     uint64_t bits;
@@ -72,11 +108,30 @@ typedef struct {
     size_t len;
 } assl_sha512_ctx;
 
+typedef struct {
+    uint64_t st[25];
+    uint8_t buf[144];
+    size_t buflen;
+    unsigned mdlen;
+} assl_sha3_ctx;
+
+typedef struct {
+    uint64_t h[8];
+    uint64_t t[2];
+    uint64_t f[2];
+    uint8_t  buf[128];
+    size_t   buflen;
+    size_t   outlen;
+    uint8_t  last_node;
+} assl_blake2b_ctx;
+
 typedef union {
     assl_md5_ctx md5;
     assl_sha1_ctx sha1;
     assl_sha256_ctx sha256;
     assl_sha512_ctx sha512;
+    assl_sha3_ctx sha3;
+    assl_blake2b_ctx blake2b;
 } assl_hctx;
 
 typedef struct {
@@ -104,6 +159,26 @@ void assl_sha512_init(assl_sha512_ctx *c);
 void assl_sha512_update(assl_sha512_ctx *c, const void *data, size_t len);
 void assl_sha512_final(assl_sha512_ctx *c, uint8_t out[64]);
 void assl_sha384_final(assl_sha512_ctx *c, uint8_t out[48]);
+
+void assl_sha3_224_init(assl_sha3_ctx *c);
+void assl_sha3_256_init(assl_sha3_ctx *c);
+void assl_sha3_384_init(assl_sha3_ctx *c);
+void assl_sha3_512_init(assl_sha3_ctx *c);
+void assl_sha3_224_update(assl_sha3_ctx *c, const void *data, size_t len);
+void assl_sha3_256_update(assl_sha3_ctx *c, const void *data, size_t len);
+void assl_sha3_384_update(assl_sha3_ctx *c, const void *data, size_t len);
+void assl_sha3_512_update(assl_sha3_ctx *c, const void *data, size_t len);
+void assl_sha3_224_final(assl_sha3_ctx *c, uint8_t out[28]);
+void assl_sha3_256_final(assl_sha3_ctx *c, uint8_t out[32]);
+void assl_sha3_384_final(assl_sha3_ctx *c, uint8_t out[48]);
+void assl_sha3_512_final(assl_sha3_ctx *c, uint8_t out[64]);
+
+int assl_blake2b_init(assl_blake2b_ctx *S, size_t outlen);
+int assl_blake2b_init_key(assl_blake2b_ctx *S, size_t outlen, const void *key, size_t keylen);
+int assl_blake2b_update(assl_blake2b_ctx *S, const void *in, size_t inlen);
+int assl_blake2b_final(assl_blake2b_ctx *S, void *out);
+int assl_blake2b(void *out, size_t outlen, const void *in, size_t inlen,
+                 const void *key, size_t keylen);
 
 const assl_hash_ops *assl_hash_ops_of(assl_hash_t h);
 unsigned assl_hash_block_size(assl_hash_t h);
@@ -330,9 +405,7 @@ static inline void assl_wr64_le(uint8_t *p, uint64_t v) {
     assl_wr32_le(p + 4, (uint32_t)(v >> 32));
 }
 
-/* Zero a buffer without letting the optimizer elide the stores.  Used to wipe
- * secrets (keys, master secrets, private bignum limbs) before their storage is
- * released or reused. */
+
 static inline void assl_memzero(void *p, size_t n) {
     volatile uint8_t *v = (volatile uint8_t *)p;
     while (n--) *v++ = 0;

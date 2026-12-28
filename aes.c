@@ -1,7 +1,6 @@
 #include "asslibc.h"
 
 
-
 static uint32_t assl_aes_xtime(uint32_t x) {
     return ((x << 1) ^ (((x >> 7) & 1) * 0x1b)) & 0xff;
 }

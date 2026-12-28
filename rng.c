@@ -6,12 +6,7 @@
 #include <bcrypt.h>
 #endif
 
-/* ---- OS entropy sources ----
- * Windows:   BCryptGenRandom() from bcrypt.dll (Vista+).
- * POSIX:     read /dev/urandom (falls back to /dev/random).
- * No getentropy() anywhere: it is missing or broken on several libcs
- * (musl, bionic), so we deliberately avoid it.  Returns 0 on success,
- * -1 when no OS entropy source is available. */
+
 static int os_entropy(uint8_t *out, size_t len) {
 #if defined(_WIN32)
     while (len > 0) {
@@ -49,14 +44,14 @@ static int os_entropy(uint8_t *out, size_t len) {
 #define ASSL_RNG_KEY_LEN    32
 #define ASSL_RNG_NONCE_LEN  12
 #define ASSL_RNG_BLOCK_LEN  64
-#define ASSL_RNG_RESEED_BYTES ((uint32_t)1u << 20)  /* 1 MiB */
+#define ASSL_RNG_RESEED_BYTES ((uint32_t)1u << 20)
 
 static uint8_t  rng_key[ASSL_RNG_KEY_LEN];
 static uint8_t  rng_nonce[ASSL_RNG_NONCE_LEN];
 static uint32_t rng_counter;
 static int      rng_ready;
-static int      rng_secure;      
-static uint32_t rng_generated;   
+static int      rng_secure;
+static uint32_t rng_generated;
 
 static pthread_mutex_t rng_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -189,9 +184,7 @@ void assl_rng_seed(uint64_t seed) {
     assl_memzero(kseed, sizeof kseed);
     rng_counter = 0;
     rng_generated = 0;
-    /* Immediately (re)establish security from the OS.  If no OS entropy is
-     * available the generator stays un-secure and rng_ensure() keeps retrying,
-     * so a seeded generator never remains permanently insecure. */
+
     rng_init_from_os();
     pthread_mutex_unlock(&rng_lock);
 }

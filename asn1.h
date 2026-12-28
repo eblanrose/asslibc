@@ -27,9 +27,9 @@
 typedef struct {
     uint8_t tag;
     const uint8_t *value;
-    size_t len;            
-    const uint8_t *raw;    
-    const uint8_t *end;    
+    size_t len;
+    const uint8_t *raw;
+    const uint8_t *end;
 } asn1_node;
 
 int asn1_parse(const uint8_t *der, size_t total, asn1_node *out);

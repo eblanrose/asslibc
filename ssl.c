@@ -2,10 +2,16 @@
 #include "assl_io.h"
 
 
-/* ---- Cipher suite table ---- */
 static const ssl3_cipher_spec ssl3_ciphers[] = {
-    { SSL3_CK_RSA_WITH_AES_128_CBC_SHA, ASSL_H_SHA1, 20, 16, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
-    { SSL3_CK_RSA_WITH_AES_256_CBC_SHA, ASSL_H_SHA1, 20, 32, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
+    { SSL3_CK_RSA_WITH_RC4_128_MD5,      ASSL_H_MD5,  16, 16,  0,  0, 1, 0, 0, ASSL_H_SHA256 },
+    { SSL3_CK_RSA_WITH_RC4_128_SHA1,     ASSL_H_SHA1, 20, 16,  0,  0, 1, 0, 0, ASSL_H_SHA256 },
+    { SSL3_CK_RSA_WITH_3DES_EDE_CBC_SHA, ASSL_H_SHA1, 20, 24,  8,  8, 0, 0, 0, ASSL_H_SHA256 },
+    { SSL3_CK_RSA_WITH_AES_128_CBC_SHA,  ASSL_H_SHA1, 20, 16, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
+    { SSL3_CK_RSA_WITH_AES_256_CBC_SHA,  ASSL_H_SHA1, 20, 32, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
+    { TLS11_CK_ECDHE_ECDSA_WITH_AES_128_CBC_SHA, ASSL_H_SHA1, 20, 16, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
+    { TLS11_CK_ECDHE_ECDSA_WITH_AES_256_CBC_SHA, ASSL_H_SHA1, 20, 32, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
+    { TLS11_CK_ECDHE_RSA_WITH_AES_128_CBC_SHA, ASSL_H_SHA1, 20, 16, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
+    { TLS11_CK_ECDHE_RSA_WITH_AES_256_CBC_SHA, ASSL_H_SHA1, 20, 32, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
     { TLS12_CK_RSA_WITH_AES_128_CBC_SHA256, ASSL_H_SHA256, 32, 16, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
     { TLS12_CK_RSA_WITH_AES_256_CBC_SHA256, ASSL_H_SHA256, 32, 32, 16, 16, 0, 0, 0, ASSL_H_SHA256 },
     { TLS12_CK_RSA_WITH_AES_128_GCM_SHA256, ASSL_H_SHA256,  0, 16, 12, 16, 0, 1, 0, ASSL_H_SHA256 },
@@ -13,6 +19,9 @@ static const ssl3_cipher_spec ssl3_ciphers[] = {
     { TLS12_CK_ECDHE_RSA_WITH_AES_128_GCM_SHA256, ASSL_H_SHA256, 0, 16, 12, 16, 0, 1, 0, ASSL_H_SHA256 },
     { TLS12_CK_ECDHE_RSA_WITH_AES_256_GCM_SHA384, ASSL_H_SHA384, 0, 32, 12, 16, 0, 1, 0, ASSL_H_SHA384 },
     { TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256, ASSL_H_SHA256, 0, 32, 12, 16, 0, 1, 0, ASSL_H_SHA256 },
+    { TLS12_CK_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256, ASSL_H_SHA256, 0, 16, 12, 16, 0, 1, 0, ASSL_H_SHA256 },
+    { TLS12_CK_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384, ASSL_H_SHA384, 0, 32, 12, 16, 0, 1, 0, ASSL_H_SHA384 },
+    { TLS12_CK_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256, ASSL_H_SHA256, 0, 32, 12, 16, 0, 1, 0, ASSL_H_SHA256 },
     { TLS13_CK_AES_128_GCM_SHA256,       ASSL_H_SHA256,  0, 16, 12, 16, 0, 1, 1, ASSL_H_SHA256 },
     { TLS13_CK_AES_256_GCM_SHA384,       ASSL_H_SHA384,  0, 32, 12, 16, 0, 1, 1, ASSL_H_SHA384 },
     { TLS13_CK_CHACHA20_POLY1305_SHA256,  ASSL_H_SHA256,  0, 32, 12, 16, 0, 1, 1, ASSL_H_SHA256 },
@@ -42,7 +51,52 @@ static int is_tls13(uint16_t v) { return v == TLS13_VERSION; }
 static int is_ecdhe(uint16_t cs) {
     return cs == TLS12_CK_ECDHE_RSA_WITH_AES_128_GCM_SHA256 ||
            cs == TLS12_CK_ECDHE_RSA_WITH_AES_256_GCM_SHA384 ||
-           cs == TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256;
+           cs == TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 ||
+           cs == TLS12_CK_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 ||
+           cs == TLS12_CK_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 ||
+           cs == TLS12_CK_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 ||
+           cs == TLS11_CK_ECDHE_ECDSA_WITH_AES_128_CBC_SHA ||
+           cs == TLS11_CK_ECDHE_ECDSA_WITH_AES_256_CBC_SHA ||
+           cs == TLS11_CK_ECDHE_RSA_WITH_AES_128_CBC_SHA ||
+           cs == TLS11_CK_ECDHE_RSA_WITH_AES_256_CBC_SHA;
+}
+
+static int is_ecdsa_suite(uint16_t cs) {
+    return cs == TLS12_CK_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 ||
+           cs == TLS12_CK_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 ||
+           cs == TLS12_CK_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 ||
+           cs == TLS11_CK_ECDHE_ECDSA_WITH_AES_128_CBC_SHA ||
+           cs == TLS11_CK_ECDHE_ECDSA_WITH_AES_256_CBC_SHA;
+}
+
+
+static int ecdsa_sig_parse(const uint8_t *sig, size_t sig_len, uint8_t r[32], uint8_t s[32]) {
+    if (!sig || sig_len < 8 || sig[0] != 0x30) return -1;
+    size_t p = 1;
+    if (p >= sig_len || (sig[p] & 0x80)) return -1;
+    p++;
+    uint8_t *outs[2] = {r, s};
+    for (int k = 0; k < 2; k++) {
+        if (p + 2 > sig_len || sig[p] != 0x02) return -1;
+        p++;
+        size_t ilen = sig[p++];
+        if (ilen == 0 || p + ilen > sig_len) return -1;
+        const uint8_t *v = sig + p;
+        size_t skip = 0;
+        while (skip + 32 < ilen && v[skip] == 0x00) skip++;
+        const uint8_t *src = v + skip;
+        size_t take = ilen - skip;
+        if (take > 32) { src += take - 32; take = 32; }
+        memset(outs[k], 0, 32);
+        memcpy(outs[k] + (32 - take), src, take);
+        p += ilen;
+    }
+    return 0;
+}
+static int is_chacha_suite(uint16_t cs) {
+    return cs == TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 ||
+           cs == TLS12_CK_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 ||
+           cs == TLS13_CK_CHACHA20_POLY1305_SHA256;
 }
 static int is_tls12(uint16_t v) { return v == TLS12_VERSION; }
 static int is_tls11(uint16_t v) { return v == TLS11_VERSION; }
@@ -358,20 +412,20 @@ static int ssl3_write_aead_record(assl_ssl *ssl, int fd,
     uint8_t seq_buf[8];
     assl_wr64_be(seq_buf, ssl->write_seq_num);
 
-    uint8_t aad[13 + 8 + 8]; 
+    uint8_t aad[13 + 8 + 8];
     size_t aad_len;
     uint8_t nonce[12];
     uint16_t rv = record_version(ssl->version);
     size_t aad_len_field;
 
-    int is_12_chacha = (ssl->cipher.cipher_suite == TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256);
+    int is_12_chacha = (!is_tls13(ssl->version) && is_chacha_suite(ssl->cipher.cipher_suite));
     size_t explicit_len;
 
     if (is_tls13(ssl->version)) {
         aad[0] = type;
         aad[1] = (uint8_t)(rv >> 8);
         aad[2] = (uint8_t)(rv & 0xFF);
-        aad_len_field = len + 16; 
+        aad_len_field = len + 16;
         aad[3] = (uint8_t)(aad_len_field >> 8);
         aad[4] = (uint8_t)aad_len_field;
         aad_len = 5;
@@ -397,8 +451,8 @@ static int ssl3_write_aead_record(assl_ssl *ssl, int fd,
         aad[11] = (uint8_t)(len >> 8);
         aad[12] = (uint8_t)len;
         aad_len = 13;
-        memcpy(nonce, iv, 4);       
-        memcpy(nonce + 4, seq_buf, 8); 
+        memcpy(nonce, iv, 4);
+        memcpy(nonce + 4, seq_buf, 8);
         explicit_len = 8;
     }
     ssl->write_seq_num++;
@@ -410,17 +464,11 @@ static int ssl3_write_aead_record(assl_ssl *ssl, int fd,
     uint8_t tag[16];
 
     uint16_t cs = ssl->cipher.cipher_suite;
-    if (cs == TLS12_CK_RSA_WITH_AES_128_GCM_SHA256 ||
-        cs == TLS12_CK_RSA_WITH_AES_256_GCM_SHA384 ||
-        cs == TLS12_CK_ECDHE_RSA_WITH_AES_128_GCM_SHA256 ||
-        cs == TLS12_CK_ECDHE_RSA_WITH_AES_256_GCM_SHA384 ||
-        cs == TLS13_CK_AES_128_GCM_SHA256 ||
-        cs == TLS13_CK_AES_256_GCM_SHA384) {
+    if (is_chacha_suite(cs)) {
+        assl_chacha20_poly1305_seal(enc_key, nonce, aad, aad_len, data, len, ciphertext, tag);
+    } else if (ssl->cipher.is_aead) {
         assl_gcm_seal(enc_key, ssl->cipher.key_len * 8,
                       nonce, 12, aad, aad_len, data, len, ciphertext, tag);
-    } else if (cs == TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 ||
-               cs == TLS13_CK_CHACHA20_POLY1305_SHA256) {
-        assl_chacha20_poly1305_seal(enc_key, nonce, aad, aad_len, data, len, ciphertext, tag);
     } else {
         return -1;
     }
@@ -449,7 +497,7 @@ static int ssl3_write_encrypted_record(assl_ssl *ssl, int fd,
     if (is_tls13(ssl->version)) {
         uint8_t inner[SSL3_MAX_RECORD_LEN + 1];
         memcpy(inner, data, len);
-        inner[len] = type; 
+        inner[len] = type;
         return ssl3_write_aead_record(ssl, fd, SSL3_CT_APPLICATION_DATA, inner, len + 1);
     }
 
@@ -495,7 +543,9 @@ static int ssl3_write_encrypted_record(assl_ssl *ssl, int fd,
     }
 
     if (ssl->cipher.is_stream) {
-        return ssl3_write_record(ssl, fd, type, plaintext, total_len);
+        uint8_t outbuf[SSL3_MAX_RECORD_LEN + 256];
+        assl_rc4_crypt(&ssl->rc4_write, plaintext, outbuf, total_len);
+        return ssl3_write_record(ssl, fd, type, outbuf, total_len);
     } else {
         uint8_t ciphertext[SSL3_MAX_RECORD_LEN + 256];
         const uint8_t *iv_base = ssl->is_client ? ssl->client_write_iv : ssl->server_write_iv;
@@ -505,15 +555,26 @@ static int ssl3_write_encrypted_record(assl_ssl *ssl, int fd,
             if (assl_rng_bytes_checked(explicit_iv, ssl->cipher.iv_len)) return -1;
             memcpy(ssl->write_iv_current, explicit_iv, ssl->cipher.iv_len);
             memcpy(ciphertext, explicit_iv, ssl->cipher.iv_len);
-            assl_aes_cbc_encrypt(enc_key, ssl->cipher.key_len * 8,
-                                 explicit_iv, plaintext, total_len,
-                                 ciphertext + ssl->cipher.iv_len);
+            if (ssl->cipher.block_size == 8) {
+                assl_des3_cbc_encrypt(ssl->is_client ? &ssl->des3_write : &ssl->des3_read,
+                                      explicit_iv, plaintext, total_len,
+                                      ciphertext + ssl->cipher.iv_len);
+            } else {
+                assl_aes_cbc_encrypt(enc_key, ssl->cipher.key_len * 8,
+                                     explicit_iv, plaintext, total_len,
+                                     ciphertext + ssl->cipher.iv_len);
+            }
             size_t out_len = ssl->cipher.iv_len + total_len;
             return ssl3_write_record(ssl, fd, type, ciphertext, out_len);
         } else {
             const uint8_t *use_iv = ssl->write_seq_num == 1 ? iv_base : ssl->write_iv_current;
-            assl_aes_cbc_encrypt(enc_key, ssl->cipher.key_len * 8,
-                                 use_iv, plaintext, total_len, ciphertext);
+            if (ssl->cipher.block_size == 8) {
+                assl_des3_cbc_encrypt(ssl->is_client ? &ssl->des3_write : &ssl->des3_read,
+                                      use_iv, plaintext, total_len, ciphertext);
+            } else {
+                assl_aes_cbc_encrypt(enc_key, ssl->cipher.key_len * 8,
+                                     use_iv, plaintext, total_len, ciphertext);
+            }
             memcpy(ssl->write_iv_current, ciphertext + total_len - ssl->cipher.block_size,
                    ssl->cipher.block_size);
             return ssl3_write_record(ssl, fd, type, ciphertext, total_len);
@@ -572,7 +633,7 @@ static int ssl3_read_aead_record(assl_ssl *ssl, int fd,
     uint8_t seq_buf[8];
     assl_wr64_be(seq_buf, ssl->read_seq_num);
 
-    int is_12_chacha = (ssl->cipher.cipher_suite == TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256);
+    int is_12_chacha = (!is_tls13(ssl->version) && is_chacha_suite(ssl->cipher.cipher_suite));
     size_t ct0 = 0;
     if (is_tls13(ssl->version)) {
         memcpy(nonce, iv, 12);
@@ -582,8 +643,8 @@ static int ssl3_read_aead_record(assl_ssl *ssl, int fd,
         for (int i = 0; i < 8; i++) nonce[4 + i] ^= seq_buf[i];
     } else {
         if (raw_len < 8 + 16) return -1;
-        memcpy(nonce, iv, 4);       
-        memcpy(nonce + 4, raw, 8); 
+        memcpy(nonce, iv, 4);
+        memcpy(nonce + 4, raw, 8);
         ct0 = 8;
     }
 
@@ -599,7 +660,7 @@ static int ssl3_read_aead_record(assl_ssl *ssl, int fd,
         aad[0] = (uint8_t)type;
         aad[1] = (uint8_t)(rv >> 8);
         aad[2] = (uint8_t)(rv & 0xFF);
-        aad_len_field = raw_len; 
+        aad_len_field = raw_len;
         aad[3] = (uint8_t)(aad_len_field >> 8);
         aad[4] = (uint8_t)aad_len_field;
         aad_len = 5;
@@ -615,18 +676,12 @@ static int ssl3_read_aead_record(assl_ssl *ssl, int fd,
 
     int rc = -1;
     uint16_t cs = ssl->cipher.cipher_suite;
-    if (cs == TLS12_CK_RSA_WITH_AES_128_GCM_SHA256 ||
-        cs == TLS12_CK_RSA_WITH_AES_256_GCM_SHA384 ||
-        cs == TLS12_CK_ECDHE_RSA_WITH_AES_128_GCM_SHA256 ||
-        cs == TLS12_CK_ECDHE_RSA_WITH_AES_256_GCM_SHA384 ||
-        cs == TLS13_CK_AES_128_GCM_SHA256 ||
-        cs == TLS13_CK_AES_256_GCM_SHA384) {
-        rc = assl_gcm_open(dec_key, ssl->cipher.key_len * 8,
-                           nonce, 12, aad, aad_len, ct, ct_len, tag, out);
-    } else if (cs == TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 ||
-               cs == TLS13_CK_CHACHA20_POLY1305_SHA256) {
+    if (is_chacha_suite(cs)) {
         rc = assl_chacha20_poly1305_open(dec_key, nonce, aad, aad_len,
                                           ct, ct_len, tag, out);
+    } else if (ssl->cipher.is_aead) {
+        rc = assl_gcm_open(dec_key, ssl->cipher.key_len * 8,
+                           nonce, 12, aad, aad_len, ct, ct_len, tag, out);
     }
     if (rc < 0) return -1;
     ssl->read_seq_num++;
@@ -677,13 +732,20 @@ static int ssl3_read_encrypted_record(assl_ssl *ssl, int fd,
 
     uint8_t decrypted[SSL3_MAX_RECORD_LEN + 256];
 
-    if (is_tls12(ssl->version) || is_tls11(ssl->version)) {
+    if (ssl->cipher.is_stream) {
+        assl_rc4_crypt(&ssl->rc4_read, raw, decrypted, raw_len);
+    } else if (is_tls12(ssl->version) || is_tls11(ssl->version)) {
         if (raw_len < ssl->cipher.block_size) return -1;
         memcpy(ssl->read_iv_current, raw, ssl->cipher.block_size);
         size_t ct_len = raw_len - ssl->cipher.block_size;
         if (ct_len < ssl->cipher.block_size) return -1;
-        assl_aes_cbc_decrypt(dec_key, ssl->cipher.key_len * 8,
-                             ssl->read_iv_current, raw + ssl->cipher.block_size, ct_len, decrypted);
+        if (ssl->cipher.block_size == 8) {
+            assl_des3_cbc_decrypt(&ssl->des3_read,
+                                  ssl->read_iv_current, raw + ssl->cipher.block_size, ct_len, decrypted);
+        } else {
+            assl_aes_cbc_decrypt(dec_key, ssl->cipher.key_len * 8,
+                                 ssl->read_iv_current, raw + ssl->cipher.block_size, ct_len, decrypted);
+        }
         if (ct_len >= ssl->cipher.block_size)
             memcpy(ssl->read_iv_current, raw + raw_len - ssl->cipher.block_size,
                    ssl->cipher.block_size);
@@ -693,8 +755,12 @@ static int ssl3_read_encrypted_record(assl_ssl *ssl, int fd,
             return -1;
         const uint8_t *iv = ssl->is_client ? ssl->server_write_iv : ssl->client_write_iv;
         const uint8_t *use_iv = ssl->read_seq_num == 0 ? iv : ssl->read_iv_current;
-        assl_aes_cbc_decrypt(dec_key, ssl->cipher.key_len * 8,
-                             use_iv, raw, raw_len, decrypted);
+        if (ssl->cipher.block_size == 8) {
+            assl_des3_cbc_decrypt(&ssl->des3_read, use_iv, raw, raw_len, decrypted);
+        } else {
+            assl_aes_cbc_decrypt(dec_key, ssl->cipher.key_len * 8,
+                                 use_iv, raw, raw_len, decrypted);
+        }
         memcpy(ssl->read_iv_current, raw + raw_len - ssl->cipher.block_size,
                ssl->cipher.block_size);
     }
@@ -711,15 +777,15 @@ static int ssl3_read_encrypted_record(assl_ssl *ssl, int fd,
         for (size_t i = 0; i < block_size; i++) {
             uint8_t b = decrypted[raw_len - 1 - i];
             uint8_t eq = ct_eq_u8(b, last);
-            size_t in_pad = ct_mask_ge(pad_len, i + 1); 
+            size_t in_pad = ct_mask_ge(pad_len, i + 1);
             pad_ok &= ((size_t)eq & in_pad) | (size_t)~in_pad;
         }
         good = (uint8_t)pad_ok;
         size_t pl = pad_len & ct_mask_ge(raw_len, pad_len);
         size_t msg_len = raw_len - pl;
         size_t ge = ct_mask_ge(msg_len, mac_len);
-        good &= (uint8_t)ge; 
-        frag_len = ((msg_len - mac_len) & ge); 
+        good &= (uint8_t)ge;
+        frag_len = ((msg_len - mac_len) & ge);
     } else {
         size_t msg_len = raw_len;
         size_t ge = ct_mask_ge(msg_len, mac_len);
@@ -932,12 +998,9 @@ static int ssl3_generate_pre_master_secret(assl_ssl *ssl,
 void assl_ssl_init(assl_ssl *ssl, int is_client) {
     memset(ssl, 0, sizeof *ssl);
     ssl->is_client = is_client;
-    ssl->version = TLS12_VERSION; 
+    ssl->version = TLS12_VERSION;
     ssl->state = SSL3_STATE_INIT;
-    /* Verification is on unless the caller turns it off. Defaulting to "trust
-     * anything" made forgetting assl_ssl_set_verify() a silent MITM, which is
-     * the worst possible failure mode for a security library: the handshake
-     * succeeds and nothing in the API tells the application it was unguarded. */
+
     ssl->verify_peer = 1;
     assl_sha1_init(&ssl->hs_digest);
     assl_md5_init(&ssl->hs_md5_digest);
@@ -972,6 +1035,17 @@ void assl_ssl_set_cert(assl_ssl *ssl, const uint8_t *der, size_t der_len,
     if (key) rsa_key_copy(&ssl->rsa_key, key);
     ssl->have_cert = (der && der_len > 0 && key) ? 1 : 0;
 }
+
+int assl_ssl_set_ec_cert(assl_ssl *ssl, const uint8_t *der, size_t der_len,
+                         const uint8_t d[32]) {
+    if (!ssl || !der || der_len == 0 || !d) return -1;
+    ssl->cert_der = der;
+    ssl->cert_der_len = der_len;
+    memcpy(ssl->ec_key_priv, d, 32);
+    ssl->have_ec_key = 1;
+    return 0;
+}
+
 
 void assl_ssl_free(assl_ssl *ssl) {
     if (!ssl) return;
@@ -1222,12 +1296,12 @@ static size_t build_tls13_server_hello(assl_ssl *ssl, uint8_t *out) {
 
     out[p++] = 0x00; out[p++] = 0x2b;
     out[p++] = 0x00; out[p++] = 0x02;
-    out[p++] = 0x03; out[p++] = 0x04; 
+    out[p++] = 0x03; out[p++] = 0x04;
 
     out[p++] = 0x00; out[p++] = 0x33;
     size_t ks_len_pos = p;
     p += 2;
-    uint16_t named_group = 0x0017; 
+    uint16_t named_group = 0x0017;
     out[p++] = (uint8_t)(named_group >> 8);
     out[p++] = (uint8_t)(named_group);
     uint8_t ec_priv[32], ec_pub[64];
@@ -1236,8 +1310,8 @@ static size_t build_tls13_server_hello(assl_ssl *ssl, uint8_t *out) {
     memcpy(ssl->ecdh_local_pub, ec_pub, 64);
     uint8_t shared[32];
     assl_p256_ecdh(ec_priv, ssl->ecdh_peer_pub, shared);
-    memcpy(ssl->master_secret, shared, 32); 
-    out[p++] = 0x00; out[p++] = 0x41; 
+    memcpy(ssl->master_secret, shared, 32);
+    out[p++] = 0x00; out[p++] = 0x41;
     out[p++] = 0x04;
     memcpy(out + p, ec_pub, 64); p += 64;
     size_t ks_len = p - ks_len_pos - 2;
@@ -1345,7 +1419,9 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
             if (is_tls13(ssl->version) && !spec->is_tls13) continue;
             if (!is_tls13(ssl->version)) {
                 if (spec->is_tls13) continue;
-                if (is_ecdhe(suite) && !is_tls12(ssl->version)) continue;
+                if (is_ecdhe(suite) && ssl->version < TLS11_VERSION) continue;
+                if (is_ecdsa_suite(suite) && !ssl->have_ec_key) continue;
+                if (!is_ecdsa_suite(suite) && !ssl->have_cert) continue;
             }
             ssl->cipher = *spec;
             break;
@@ -1579,12 +1655,12 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
             ssl3_write_handshake(ssl, out_fd, SSL3_HS_ENCRYPTED_EXTENSIONS, ee, e);
         }
 
-        if (ssl->have_cert && ssl->cert_der && ssl->cert_der_len > 0) {
+        if ((ssl->have_cert || ssl->have_ec_key) && ssl->cert_der && ssl->cert_der_len > 0) {
             size_t cert_total = 1 + 3 + 3 + ssl->cert_der_len + 2;
             uint8_t *cert_msg = malloc(cert_total);
             if (!cert_msg) return -1;
             uint32_t cl = ssl->cert_der_len;
-            cert_msg[0] = 0;                      
+            cert_msg[0] = 0;
             size_t list_len = 3 + ssl->cert_der_len + 2;
             cert_msg[1] = (uint8_t)(list_len >> 16);
             cert_msg[2] = (uint8_t)(list_len >> 8);
@@ -1593,7 +1669,7 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
             cert_msg[5] = (uint8_t)(cl >> 8);
             cert_msg[6] = (uint8_t)cl;
             memcpy(cert_msg + 7, ssl->cert_der, ssl->cert_der_len);
-            cert_msg[7 + ssl->cert_der_len] = 0; 
+            cert_msg[7 + ssl->cert_der_len] = 0;
             cert_msg[8 + ssl->cert_der_len] = 0;
             ssl3_write_handshake(ssl, out_fd, SSL3_HS_CERTIFICATE, cert_msg, cert_total);
             free(cert_msg);
@@ -1617,7 +1693,7 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
             uint8_t cv[2 + 2 + 512];
             size_t siglen = 0;
             if (ssl->have_cert) {
-                uint16_t scheme = 0x0804; 
+                uint16_t scheme = 0x0804;
                 if (ssl->cipher.prf_hash == ASSL_H_SHA384) scheme = 0x0805;
                 size_t ksz = assl_rsa_key_size(&ssl->rsa_key);
                 uint8_t sig[512];
@@ -1673,7 +1749,7 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
         return 0;
     }
 
-    if (!is_tls13(ssl->version) && ssl->have_cert && ssl->cert_der && ssl->cert_der_len > 0) {
+    if (!is_tls13(ssl->version) && (ssl->have_cert || ssl->have_ec_key) && ssl->cert_der && ssl->cert_der_len > 0) {
         size_t cert_total = 3 + 3 + ssl->cert_der_len;
         uint8_t *cert_msg = malloc(cert_total);
         if (!cert_msg) return -1;
@@ -1691,31 +1767,63 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
         ssl->state = SSL3_STATE_CERTIFICATE_RECEIVED;
     }
 
-    if (is_tls12(ssl->version) && is_ecdhe(ssl->cipher.cipher_suite)) {
+    if (is_ecdhe(ssl->cipher.cipher_suite) && ssl->version >= TLS11_VERSION) {
         if (assl_p256_keygen(ssl->ecdh_priv, ssl->ecdh_local_pub) < 0) return -1;
         uint8_t params[69];
-        params[0] = 0x03;      
-        params[1] = 0x00; params[2] = 0x17; 
-        params[3] = 0x41;      
-        params[4] = 0x04;      
+        params[0] = 0x03;
+        params[1] = 0x00; params[2] = 0x17;
+        params[3] = 0x41;
+        params[4] = 0x04;
         memcpy(params + 5, ssl->ecdh_local_pub, 64);
 
         uint8_t signed_data[32 + 32 + 69];
         memcpy(signed_data, ssl->client_random, 32);
         memcpy(signed_data + 32, ssl->server_random, 32);
         memcpy(signed_data + 64, params, 69);
-        uint8_t digest[32];
-        assl_hash_one(ASSL_H_SHA256, signed_data, sizeof signed_data, digest);
+        uint8_t digest[64];
+        memset(digest, 0, sizeof digest);
+        assl_hash_t ske_hash = (ssl->version == TLS11_VERSION) ? ASSL_H_SHA1 : ASSL_H_SHA256;
+        unsigned dlen = assl_hash_size(ske_hash);
+        if (dlen > 32) dlen = 32;
+        assl_hash_one(ske_hash, signed_data, sizeof signed_data, digest + (32 - dlen));
         uint8_t sig[512];
-        if (assl_rsa_sign(&ssl->rsa_key, ASSL_H_SHA256, digest, sig) < 0) return -1;
-        size_t sig_len = assl_rsa_key_size(&ssl->rsa_key);
+        size_t sig_len = 0;
+        uint8_t salg = 0x01;
+        if (is_ecdsa_suite(ssl->cipher.cipher_suite)) {
+            uint8_t er[32], es[32];
+            if (!ssl->have_ec_key) return -1;
+            if (assl_p256_sign(ssl->ec_key_priv, digest, er, es) < 0) return -1;
+
+            const uint8_t *rv = er; size_t rl = 32; while (rl > 1 && rv[0] == 0 && !(rv[1] & 0x80)) { rv++; rl--; }
+            const uint8_t *sv = es; size_t sl = 32; while (sl > 1 && sv[0] == 0 && !(sv[1] & 0x80)) { sv++; sl--; }
+            int rneg = (rv[0] & 0x80) != 0;
+            int sneg = (sv[0] & 0x80) != 0;
+            size_t renc = rl + (rneg ? 1 : 0);
+            size_t senc = sl + (sneg ? 1 : 0);
+            size_t seqlen = 2 + renc + 2 + senc;
+            if (2 + seqlen > sizeof sig) return -1;
+            size_t p = 0;
+            sig[p++] = 0x30; sig[p++] = (uint8_t)seqlen;
+            sig[p++] = 0x02; sig[p++] = (uint8_t)renc;
+            if (rneg) sig[p++] = 0x00;
+            memcpy(sig + p, rv, rl); p += rl;
+            sig[p++] = 0x02; sig[p++] = (uint8_t)senc;
+            if (sneg) sig[p++] = 0x00;
+            memcpy(sig + p, sv, sl); p += sl;
+            sig_len = p;
+            salg = 0x03;
+        } else {
+            if (assl_rsa_sign(&ssl->rsa_key, ske_hash, digest, sig) < 0) return -1;
+            sig_len = assl_rsa_key_size(&ssl->rsa_key);
+        }
         if (sig_len > 0xFFFF) return -1;
 
         size_t ske_len = 69 + 2 + 2 + sig_len;
         uint8_t *ske = malloc(ske_len);
         if (!ske) return -1;
         memcpy(ske, params, 69);
-        ske[69] = 0x04; ske[70] = 0x01; 
+        ske[69] = (ssl->version == TLS11_VERSION) ? 0x01 : 0x04;
+        ske[70] = salg;
         ske[71] = (uint8_t)(sig_len >> 8);
         ske[72] = (uint8_t)(sig_len & 0xFF);
         memcpy(ske + 73, sig, sig_len);
@@ -1738,12 +1846,13 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
 
         uint8_t pre_master_secret[256];
         size_t pms_len = 0;
-        if (is_tls12(ssl->version) && is_ecdhe(ssl->cipher.cipher_suite)) {
+        if (is_ecdhe(ssl->cipher.cipher_suite) && ssl->version >= TLS11_VERSION) {
             if (hs_len < 2) return -1;
             uint8_t pt_len = recbuf[4];
             if (pt_len != hs_len - 1 || pt_len != 65) return -1;
             if (recbuf[5] != 0x04) return -1;
             memcpy(ssl->ecdh_peer_pub, recbuf + 6, 64);
+            if (assl_p256_on_curve(ssl->ecdh_peer_pub) != 1) return -1;
             uint8_t shared[32];
             if (assl_p256_ecdh(ssl->ecdh_priv, ssl->ecdh_peer_pub, shared) < 0) return -1;
             memcpy(pre_master_secret, shared, 32);
@@ -1775,13 +1884,19 @@ static int ssl3_server_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
         ssl3_compute_master_secret(ssl, pre_master_secret, pms_len);
         assl_memzero(pre_master_secret, sizeof pre_master_secret);
         ssl3_derive_keys(ssl);
-        if (ssl->cipher.key_len > 0 && !ssl->cipher.is_stream && !ssl->cipher.is_aead) {
-            assl_aes_setkey_enc(&ssl->write_ctx, ssl->server_write_key,
-                                ssl->cipher.key_len * 8);
-            assl_aes_setkey_dec(&ssl->read_ctx, ssl->client_write_key,
-                                ssl->cipher.key_len * 8);
+        if (ssl->cipher.is_stream) {
+            assl_rc4_init(&ssl->rc4_write, ssl->server_write_key, ssl->cipher.key_len);
+            assl_rc4_init(&ssl->rc4_read,  ssl->client_write_key,  ssl->cipher.key_len);
+        } else if (ssl->cipher.key_len > 0 && !ssl->cipher.is_aead) {
+            if (ssl->cipher.block_size == 8) {
+                assl_des3_setkey(&ssl->des3_write, ssl->server_write_key);
+                assl_des3_setkey(&ssl->des3_read,  ssl->client_write_key);
+            } else {
+                assl_aes_setkey_enc(&ssl->write_ctx, ssl->server_write_key, ssl->cipher.key_len * 8);
+                assl_aes_setkey_dec(&ssl->read_ctx,  ssl->client_write_key,  ssl->cipher.key_len * 8);
+            }
             memcpy(ssl->write_iv_current, ssl->server_write_iv, ssl->cipher.iv_len);
-            memcpy(ssl->read_iv_current, ssl->client_write_iv, ssl->cipher.iv_len);
+            memcpy(ssl->read_iv_current,  ssl->client_write_iv,  ssl->cipher.iv_len);
         }
     }
 
@@ -1913,6 +2028,9 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
                 TLS12_CK_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
                 TLS12_CK_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
                 TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+                TLS12_CK_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+                TLS12_CK_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+                TLS12_CK_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
             };
             for (size_t i = 0; i < sizeof tls12_suites / sizeof tls12_suites[0]; i++) {
                 suite_buf[ns++] = (uint8_t)(tls12_suites[i] >> 8);
@@ -1922,14 +2040,23 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
             }
         } else {
             static const uint16_t ssl3_suites[] = {
+                TLS11_CK_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
+                TLS11_CK_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
+                TLS11_CK_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+                TLS11_CK_ECDHE_RSA_WITH_AES_256_CBC_SHA,
                 SSL3_CK_RSA_WITH_AES_128_CBC_SHA,
                 SSL3_CK_RSA_WITH_AES_256_CBC_SHA,
+                SSL3_CK_RSA_WITH_3DES_EDE_CBC_SHA,
+                SSL3_CK_RSA_WITH_RC4_128_SHA1,
+                SSL3_CK_RSA_WITH_RC4_128_MD5,
             };
             for (size_t i = 0; i < sizeof ssl3_suites / sizeof ssl3_suites[0]; i++) {
-                suite_buf[ns++] = (uint8_t)(ssl3_suites[i] >> 8);
-                suite_buf[ns++] = (uint8_t)ssl3_suites[i];
+                uint16_t suite = ssl3_suites[i];
+                if (ssl->version < TLS11_VERSION && is_ecdhe(suite)) continue;
+                suite_buf[ns++] = (uint8_t)(suite >> 8);
+                suite_buf[ns++] = (uint8_t)suite;
                 if (ssl->client_suites_count < sizeof(ssl->client_suites)/sizeof(ssl->client_suites[0]))
-                    ssl->client_suites[ssl->client_suites_count++] = ssl3_suites[i];
+                    ssl->client_suites[ssl->client_suites_count++] = suite;
             }
         }
         ch[p++] = (uint8_t)(ns >> 8);
@@ -1942,8 +2069,11 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
         size_t e = 0;
         if (is_tls12(ssl->version)) {
             ext[e++] = 0x00; ext[e++] = 0x0d;
-            ext[e++] = 0x00; ext[e++] = 0x08;
-            ext[e++] = 0x00; ext[e++] = 0x06;
+            ext[e++] = 0x00; ext[e++] = 0x0e;
+            ext[e++] = 0x00; ext[e++] = 0x0c;
+            ext[e++] = 0x04; ext[e++] = 0x03;
+            ext[e++] = 0x05; ext[e++] = 0x03;
+            ext[e++] = 0x06; ext[e++] = 0x03;
             ext[e++] = 0x04; ext[e++] = 0x01;
             ext[e++] = 0x05; ext[e++] = 0x01;
             ext[e++] = 0x06; ext[e++] = 0x01;
@@ -2193,12 +2323,14 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
                 if (cert_len == 0) break;
                 const uint8_t *cert_der = cur_take(&certdata, cert_len);
                 assl_x509_cert pc;
-                if (assl_x509_parse(&pc, cert_der, cert_len) == 0) {
-                    if (pc.pk_algo == ASSL_X509_PK_RSA && !ssl->have_peer_key) {
+                if (assl_x509_parse(&pc, cert_der, cert_len) == 0) {if (pc.pk_algo == ASSL_X509_PK_RSA && !ssl->have_peer_key) {
                         if (assl_rsa_set_key(&ssl->peer_rsa_key,
                                              &pc.pubkey.n, &pc.pubkey.e,
                                              NULL, NULL, NULL, NULL, NULL, NULL) == 0)
                             ssl->have_peer_key = 1;
+                    } else if (pc.pk_algo == ASSL_X509_PK_EC && !ssl->have_peer_ec_key) {
+                        memcpy(ssl->peer_ec_pub, pc.ec_pub, 64);
+                        ssl->have_peer_ec_key = 1;
                     }
                     assl_x509_free(&pc);
                     if (ssl->verify_peer) {
@@ -2320,13 +2452,15 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
                 if (cert_len == 0) break;
                 const uint8_t *cert_der = cur_take(&entry, cert_len);
                 assl_x509_cert pc;
-                if (assl_x509_parse(&pc, cert_der, cert_len) == 0) {
-                    if (pc.pk_algo == ASSL_X509_PK_RSA && !ssl->have_peer_key) {
+                if (assl_x509_parse(&pc, cert_der, cert_len) == 0) {if (pc.pk_algo == ASSL_X509_PK_RSA && !ssl->have_peer_key) {
                         if (assl_rsa_set_key(&ssl->peer_rsa_key,
                                              &pc.pubkey.n,
                                              &pc.pubkey.e, NULL,
                                              NULL, NULL, NULL, NULL, NULL) == 0)
                             ssl->have_peer_key = 1;
+                    } else if (pc.pk_algo == ASSL_X509_PK_EC && !ssl->have_peer_ec_key) {
+                        memcpy(ssl->peer_ec_pub, pc.ec_pub, 64);
+                        ssl->have_peer_ec_key = 1;
                     }
                     assl_x509_free(&pc);
                     if (ssl->verify_peer) {
@@ -2363,13 +2497,12 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
         size_t hs_len;
         if (hs_hdr(recbuf, reclen, &hs_type, &hs_len) < 0) return -1;
 
-        if (is_tls12(ssl->version) && is_ecdhe(ssl->cipher.cipher_suite)) {
+        if (is_ecdhe(ssl->cipher.cipher_suite) && ssl->version >= TLS11_VERSION) {
             if (hs_type != SSL3_HS_SERVER_KEY_EXCHANGE) return -1;
             const uint8_t *ske = recbuf + 4;
             if (hs_len < 69 + 2 + 2) return -1;
-            if (ske[0] != 0x03) return -1;           
-            if (ske[1] != 0x00 || ske[2] != 0x17) return -1; 
-            if (ske[3] != 0x41 || ske[4] != 0x04) return -1; 
+            if (ske[0] != 0x03) return -1;
+            if (ske[3] != 0x41 || ske[4] != 0x04) return -1;
             memcpy(ssl->ecdh_peer_pub, ske + 5, 64);
             if (assl_p256_on_curve(ssl->ecdh_peer_pub) != 1) return -1;
             uint8_t halg = ske[69];
@@ -2383,20 +2516,33 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
             memcpy(signed_data + 32, ssl->server_random, 32);
             memcpy(signed_data + 64, ske, 69);
             uint8_t digest[64];
+            memset(digest, 0, sizeof digest);
             assl_hash_t hash = 0;
             switch (halg) {
+                case 0x01: hash = ASSL_H_SHA1; break;
                 case 0x04: hash = ASSL_H_SHA256; break;
                 case 0x05: hash = ASSL_H_SHA384; break;
                 case 0x06: hash = ASSL_H_SHA512; break;
                 default: return -1;
             }
-            assl_hash_one(hash, signed_data, sizeof signed_data, digest);
-            const assl_rsa_key *ske_key = ssl->have_peer_key
-                                          ? &ssl->peer_rsa_key
-                                          : &ssl->rsa_key;
-            if (assl_rsa_verify(ske_key, hash, digest,
-                                ske + 73, sig_len) < 0) {
-                return -1;
+            unsigned dlen2 = assl_hash_size(hash);
+            if (dlen2 > 32) dlen2 = 32;
+            assl_hash_one(hash, signed_data, sizeof signed_data, digest + (32 - dlen2));
+            if (salg == 0x03) {
+
+                if (!ssl->have_peer_ec_key) return -1;
+                uint8_t er[32], es[32];
+                if (ecdsa_sig_parse(ske + 73, sig_len, er, es) < 0) return -1;
+                { int vrc = assl_p256_verify(ssl->peer_ec_pub, digest, er, es);
+                  if (vrc != 1) return -1; }
+            } else {
+                const assl_rsa_key *ske_key = ssl->have_peer_key
+                                              ? &ssl->peer_rsa_key
+                                              : &ssl->rsa_key;
+                if (assl_rsa_verify(ske_key, hash, digest,
+                                    ske + 73, sig_len) < 0) {
+                    return -1;
+                }
             }
             if (ssl3_hs_update_digest(ssl, SSL3_HS_SERVER_KEY_EXCHANGE,
                                       recbuf + 4, hs_len) < 0) return -1;
@@ -2421,7 +2567,7 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
         uint8_t pre_master_secret[48];
         size_t pms_len = 0;
 
-        if (is_tls12(ssl->version) && is_ecdhe(ssl->cipher.cipher_suite)) {
+        if (is_ecdhe(ssl->cipher.cipher_suite) && ssl->version >= TLS11_VERSION) {
             uint8_t *cke = malloc(66);
             if (!cke) return -1;
             cke[0] = 0x41;
@@ -2460,13 +2606,19 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
         ssl3_compute_master_secret(ssl, pre_master_secret, pms_len);
         assl_memzero(pre_master_secret, sizeof pre_master_secret);
         ssl3_derive_keys(ssl);
-        if (ssl->cipher.key_len > 0 && !ssl->cipher.is_stream && !ssl->cipher.is_aead) {
-            assl_aes_setkey_enc(&ssl->write_ctx, ssl->client_write_key,
-                                ssl->cipher.key_len * 8);
-            assl_aes_setkey_dec(&ssl->read_ctx, ssl->server_write_key,
-                                ssl->cipher.key_len * 8);
+        if (ssl->cipher.is_stream) {
+            assl_rc4_init(&ssl->rc4_write, ssl->client_write_key, ssl->cipher.key_len);
+            assl_rc4_init(&ssl->rc4_read,  ssl->server_write_key,  ssl->cipher.key_len);
+        } else if (ssl->cipher.key_len > 0 && !ssl->cipher.is_aead) {
+            if (ssl->cipher.block_size == 8) {
+                assl_des3_setkey(&ssl->des3_write, ssl->client_write_key);
+                assl_des3_setkey(&ssl->des3_read,  ssl->server_write_key);
+            } else {
+                assl_aes_setkey_enc(&ssl->write_ctx, ssl->client_write_key, ssl->cipher.key_len * 8);
+                assl_aes_setkey_dec(&ssl->read_ctx,  ssl->server_write_key,  ssl->cipher.key_len * 8);
+            }
             memcpy(ssl->write_iv_current, ssl->client_write_iv, ssl->cipher.iv_len);
-            memcpy(ssl->read_iv_current, ssl->server_write_iv, ssl->cipher.iv_len);
+            memcpy(ssl->read_iv_current,  ssl->server_write_iv,  ssl->cipher.iv_len);
         }
     }
 
@@ -2476,7 +2628,8 @@ static int ssl3_client_handshake(assl_ssl *ssl, int in_fd, int out_fd) {
     {
         uint8_t verify_data[64];
         size_t vd_len = ssl3_compute_finished(ssl, "client finished", verify_data);
-        ssl3_write_handshake(ssl, out_fd, SSL3_HS_FINISHED, verify_data, vd_len);
+        int wrc = ssl3_write_handshake(ssl, out_fd, SSL3_HS_FINISHED, verify_data, vd_len);
+        if (wrc < 0) return -1;
     }
 
     {

@@ -4,7 +4,7 @@
 #include "asslibc.h"
 #include "x509.h"
 
-/* Protocol versions */
+
 #define SSL3_VERSION    0x0300
 #define TLS10_VERSION   0x0301
 #define TLS11_VERSION   0x0302
@@ -61,8 +61,13 @@
 #define SSL3_CK_RSA_WITH_NULL_MD5             0x0001
 #define SSL3_CK_RSA_WITH_RC4_128_MD5          0x0004
 #define SSL3_CK_RSA_WITH_RC4_128_SHA1         0x0005
+#define SSL3_CK_RSA_WITH_3DES_EDE_CBC_SHA     0x000A
 #define SSL3_CK_RSA_WITH_AES_128_CBC_SHA      0x002F
 #define SSL3_CK_RSA_WITH_AES_256_CBC_SHA      0x0035
+#define TLS11_CK_ECDHE_ECDSA_WITH_AES_128_CBC_SHA 0xC009
+#define TLS11_CK_ECDHE_ECDSA_WITH_AES_256_CBC_SHA 0xC00A
+#define TLS11_CK_ECDHE_RSA_WITH_AES_128_CBC_SHA  0xC013
+#define TLS11_CK_ECDHE_RSA_WITH_AES_256_CBC_SHA  0xC014
 #define TLS12_CK_RSA_WITH_AES_128_CBC_SHA256  0x003C
 #define TLS12_CK_RSA_WITH_AES_256_CBC_SHA256  0x003D
 #define TLS12_CK_RSA_WITH_AES_128_GCM_SHA256  0x009C
@@ -71,6 +76,9 @@
 #define TLS12_CK_ECDHE_RSA_WITH_AES_128_GCM_SHA256  0xC02F
 #define TLS12_CK_ECDHE_RSA_WITH_AES_256_GCM_SHA384  0xC030
 #define TLS12_CK_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256 0xCCA8
+#define TLS12_CK_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 0xC02B
+#define TLS12_CK_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384 0xC02C
+#define TLS12_CK_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256 0xCCA9
 
 #define TLS13_CK_AES_128_GCM_SHA256           0x1301
 #define TLS13_CK_AES_256_GCM_SHA384           0x1302
@@ -79,7 +87,7 @@
 #define TLS13_CK_AES_128_CCM_8_SHA256         0x1305
 
 #define SSL3_MAX_RECORD_LEN    16384
-#define SSL3_HEADER_LEN        5       /* type(1) + version(2) + length(2) */
+#define SSL3_HEADER_LEN        5
 #define SSL3_VERIFY_DATA_LEN   12
 #define SSL3_RANDOM_LEN        32
 
@@ -109,8 +117,7 @@
 #define SSL3_ALERT_INSUFFICIENT_SECURITY 71
 
 #define TLS13_MAX_RECORD_LEN   16384
-#define TLS13_HANDSHAKE_PREFIX  16  /* content_type(1) + legacy_record_version(2) + length(2) = 5
-                                       inner content type is 1 extra byte in the inner plaintext */
+#define TLS13_HANDSHAKE_PREFIX  16
 
 typedef enum {
     SSL3_STATE_INIT = 0,
@@ -126,15 +133,15 @@ typedef enum {
 
 typedef struct {
     uint16_t cipher_suite;
-    assl_hash_t mac_algo;       
-    unsigned mac_key_len;       
-    unsigned key_len;           
-    unsigned iv_len;            
-    unsigned block_size;        
-    int is_stream;              
-    int is_aead;                
-    int is_tls13;               
-    assl_hash_t prf_hash;       
+    assl_hash_t mac_algo;
+    unsigned mac_key_len;
+    unsigned key_len;
+    unsigned iv_len;
+    unsigned block_size;
+    int is_stream;
+    int is_aead;
+    int is_tls13;
+    assl_hash_t prf_hash;
 } ssl3_cipher_spec;
 
 typedef struct {
@@ -159,8 +166,8 @@ typedef struct {
     int tls13_handshake_secret_set;
 
     ssl3_cipher_spec cipher;
-    int read_cipher_active;   
-    int write_cipher_active;  
+    int read_cipher_active;
+    int write_cipher_active;
 
     uint8_t client_mac_secret[32];
     uint8_t server_mac_secret[32];
@@ -173,8 +180,12 @@ typedef struct {
 
     assl_aes_ctx write_ctx;
     assl_aes_ctx read_ctx;
-    uint8_t write_iv_current[16];   
-    uint8_t read_iv_current[16];    
+    uint8_t write_iv_current[16];
+    uint8_t read_iv_current[16];
+    assl_rc4_ctx rc4_write;
+    assl_rc4_ctx rc4_read;
+    assl_des3_ctx des3_write;
+    assl_des3_ctx des3_read;
 
     int write_explicit_iv_used;
     int read_explicit_iv_used;
@@ -191,7 +202,7 @@ typedef struct {
     assl_sha256_ctx hs_sha256_digest;
     int hs_sha256_active;
 
-    uint8_t rbuf[SSL3_MAX_RECORD_LEN + SSL3_HEADER_LEN + 256]; 
+    uint8_t rbuf[SSL3_MAX_RECORD_LEN + SSL3_HEADER_LEN + 256];
     size_t rbuf_len;
     uint8_t rbuf_record_type;
     size_t rbuf_record_len;
@@ -200,13 +211,17 @@ typedef struct {
     size_t cert_der_len;
     assl_rsa_key rsa_key;
     int have_cert;
+    uint8_t ec_key_priv[32];
+    int have_ec_key;
 
     assl_rsa_key peer_rsa_key;
     int have_peer_key;
+    uint8_t peer_ec_pub[64];
+    int have_peer_ec_key;
 
-    uint8_t ecdh_priv[32];       
-    uint8_t ecdh_peer_pub[64];   
-    uint8_t ecdh_local_pub[64];  
+    uint8_t ecdh_priv[32];
+    uint8_t ecdh_peer_pub[64];
+    uint8_t ecdh_local_pub[64];
 
     uint8_t client_session_id[32];
     uint8_t client_session_id_len;
@@ -214,8 +229,8 @@ typedef struct {
     uint16_t client_suites[16];
     size_t client_suites_count;
 
-    int verify_peer;                 
-    char verify_hostname[256];       
+    int verify_peer;
+    char verify_hostname[256];
     int verify_hostname_len;
     assl_x509_trust_store trust_store;
 
@@ -254,6 +269,9 @@ void assl_ssl_set_version(assl_ssl *ssl, uint16_t version);
 
 void assl_ssl_set_cert(assl_ssl *ssl, const uint8_t *der, size_t der_len,
                        const assl_rsa_key *key);
+
+int assl_ssl_set_ec_cert(assl_ssl *ssl, const uint8_t *der, size_t der_len,
+                         const uint8_t d[32]);
 
 int assl_ssl_set_verify(assl_ssl *ssl, int enable, const char *hostname);
 

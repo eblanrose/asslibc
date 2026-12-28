@@ -1,6 +1,6 @@
 #!/bin/bash
 set -eu
-D=/home/nefish/Projects/asslibc/test/crl
+D="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$D"
 cd "$D"
 
@@ -16,7 +16,7 @@ private_key      = ca.key
 serial           = serial
 crlnumber        = crlnumber
 default_md       = sha256
-default_crl_days = 30
+default_crl_days = 3650
 policy           = policy_any
 [ policy_any ]
 commonName = supplied

@@ -1,7 +1,4 @@
-/* Auto-generated test fixture: a self-signed certificate whose key matches
- * the RSA key embedded in the TLS tests (see gen_cert.c / test_*.c).
- * Regenerate with: cc -I. -o gen_cert gen_cert.c ../*.c -lpthread && ./gen_cert
- * then convert cert_0_0_0_0.der to this array. */
+
 #ifndef TEST_CERT_H
 #define TEST_CERT_H
 
@@ -72,4 +69,4 @@ static const unsigned char test_cert_der[] = {
   0x8b
 };
 
-#endif /* TEST_CERT_H */
+#endif

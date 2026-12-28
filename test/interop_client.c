@@ -13,13 +13,15 @@ static const uint8_t k_alpn[] = {
 int main(int argc, char **argv) {
     tst_ignore_sigpipe();
     if (argc < 4) {
-        fprintf(stderr, "usage: %s <host> <port> <tls1.3|tls1.2> [servername]\n", argv[0]);
+        fprintf(stderr, "usage: %s <host> <port> <tls1.3|tls1.2|tls1.1|tls1.0> [servername]\n", argv[0]);
         return 2;
     }
     const char *host = argv[1];
     int port = atoi(argv[2]);
     uint16_t want_version = TLS13_VERSION;
     if (strcmp(argv[3], "tls1.2") == 0) want_version = TLS12_VERSION;
+    else if (strcmp(argv[3], "tls1.1") == 0) want_version = TLS11_VERSION;
+    else if (strcmp(argv[3], "tls1.0") == 0) want_version = TLS10_VERSION;
 
     tst_sock fd = socket(AF_INET, SOCK_STREAM, 0);
     if (!tst_sock_ok(fd)) { perror("socket"); return 1; }

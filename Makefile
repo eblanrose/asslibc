@@ -12,13 +12,13 @@ else
 endif
 
 TEST_DIR   = test
-SRC_FILES  = sha.c aes.c bn.c rsa.c rsa_keygen.c dh.c ecc.c asn1.c x509.c rng.c ssl.c
+SRC_FILES  = sha.c sha3.c blake2b.c rc4.c des.c aes.c bn.c rsa.c rsa_keygen.c dh.c ecc.c asn1.c x509.c rng.c ssl.c
 OBJ_FILES  = $(SRC_FILES:.c=.o)
 LIB        = libasslibc.a
 HDRS       = asslibc.h assl_io.h ssl.h x509.h asn1.h
 
-TESTS      = test_hash test_aes test_bn test_rsa test_dh test_ecc test_x509 \
-             test_rng test_ssl test_tls13 test_tls12 test_ssl3 test_tls_pipe \
+TESTS      = test_hash test_sha3 test_blake2b test_aes test_bn test_rsa test_dh test_ecc test_x509 \
+             test_rng test_ssl test_tls13 test_tls12 test_tls11 test_ssl3 test_tls_pipe \
              test_x509_chain test_verify test_negative test_x509_strict test_x509_crl
 
 TEST_BINS  = $(addprefix $(TEST_DIR)/,$(addsuffix $(EXE),$(TESTS)))

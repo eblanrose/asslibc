@@ -52,4 +52,4 @@ static inline int assl_io_eintr(void) {
 
 #endif
 
-#endif /* ASSL_IO_H */
+#endif

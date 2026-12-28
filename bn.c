@@ -29,7 +29,6 @@ static uint32_t bn_limb(const assl_bn *a, size_t i) {
 }
 
 
-
 static void bn_set_bit(assl_bn *a, size_t i) {
     if (a->len < (i >> 5) + 1) a->len = (i >> 5) + 1;
     a->d[i >> 5] |= 1u << (i & 31);
@@ -715,15 +714,15 @@ static int ct_mont_mul(const assl_mont *mo, const assl_bn *A, const assl_bn *B,
         t[sz - 1] = 0;
     }
     {
-        uint32_t *r = t;                
-        uint32_t *rsub = t + (n + 1);   
+        uint32_t *r = t;
+        uint32_t *rsub = t + (n + 1);
         uint32_t borrow = 0;
         for (size_t j = 0; j <= n; j++) {
             uint64_t d = (uint64_t)r[j] - bn_limb(mo->m, j) - borrow;
             rsub[j] = (uint32_t)d;
             borrow = (uint32_t)((d >> 32) & 1);
         }
-        uint32_t keep = 0u - borrow;    
+        uint32_t keep = 0u - borrow;
         for (size_t j = 0; j < n; j++)
             out[j] = (r[j] & keep) | (rsub[j] & ~keep);
     }
@@ -803,9 +802,9 @@ int assl_bn_modpow_ct(const assl_bn *base, const assl_bn *exp, const assl_bn *m,
     for (size_t i = bits; i > 0; i--) {
         uint32_t bit = (uint32_t)bn_set_bit_of(exp, i - 1);
         if (ct_mont_mul(&mo, &res, &res, t0, n)) goto out;
-        for (size_t j = 0; j < n; j++) res.d[j] = t0[j];   
+        for (size_t j = 0; j < n; j++) res.d[j] = t0[j];
         if (ct_mont_mul(&mo, &res, &a_, t1, n)) goto out;
-        uint32_t mask = 0u - bit;   
+        uint32_t mask = 0u - bit;
         for (size_t j = 0; j < n; j++)
             res.d[j] = (t0[j] & ~mask) | (t1[j] & mask);
     }

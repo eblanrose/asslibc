@@ -477,7 +477,7 @@ static void test_bn_ct(void) {
             assl_bn_set_u32(&a, (uint32_t)(xrng() % 0x10000));
             assl_bn_set_u32(&b, (uint32_t)(xrng() % 0x10000));
             assl_bn_set_u32(&t, 0);
-            assl_bn_modmul(&a, &b, &m, &cl);          
+            assl_bn_modmul(&a, &b, &m, &cl);
             utest_bool(assl_bn_modmuladd_ct(&a, &b, &t, &m, &ct) == 0, "ct modmuladd rc");
             t_eq_bn("ct modmuladd==muladd", &ct, &cl);
             }

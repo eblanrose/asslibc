@@ -25,10 +25,10 @@ typedef enum {
 
 typedef enum {
     ASSL_X509_DN_UNKNOWN = 0,
-    ASSL_X509_DN_CN,           
-    ASSL_X509_DN_O,            
-    ASSL_X509_DN_OU,           
-    ASSL_X509_DN_EMAIL,        
+    ASSL_X509_DN_CN,
+    ASSL_X509_DN_O,
+    ASSL_X509_DN_OU,
+    ASSL_X509_DN_EMAIL,
 } assl_x509_dn_attr_t;
 
 typedef struct {
@@ -81,6 +81,7 @@ typedef struct {
 
     assl_x509_pkalgo_t pk_algo;
     assl_x509_rsa_pubkey pubkey;
+    uint8_t ec_pub[64];
 
     const uint8_t *signature;
     size_t sig_len;
@@ -143,7 +144,6 @@ typedef struct {
 int assl_x509_verify_chain(const uint8_t *const *chain, const size_t *chain_len,
                            size_t chain_cnt, const assl_x509_trust_store *store,
                            const char *hostname, int64_t now);
-
 
 
 #define ASSL_X509_MAX_REVOKED 512

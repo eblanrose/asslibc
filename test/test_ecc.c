@@ -27,7 +27,7 @@ static int test_p256_mul_base(void) {
     utest_begin("p256-mul-base");
     uint8_t k[32], pt[64];
     memset(k, 0, 32);
-    k[31] = 1; 
+    k[31] = 1;
     utest_bool(assl_p256_mul_base(k, pt) == 0, "mul_base_1");
     utest_bool(assl_p256_on_curve(pt) == 1, "on_curve");
     uint8_t gx[32], gy[32];

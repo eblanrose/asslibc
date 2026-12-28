@@ -58,12 +58,14 @@ static uint8_t *read_file(const char *path, size_t *len) {
 int main(int argc, char **argv) {
     tst_ignore_sigpipe();
     if (argc < 3) {
-        fprintf(stderr, "usage: %s <port> <tls1.3|tls1.2|any>\n", argv[0]);
+        fprintf(stderr, "usage: %s <port> <tls1.3|tls1.2|tls1.1|tls1.0|any>\n", argv[0]);
         return 2;
     }
     int port = atoi(argv[1]);
     uint16_t want_version = TLS13_VERSION;
     if (strcmp(argv[2], "tls1.2") == 0) want_version = TLS12_VERSION;
+    else if (strcmp(argv[2], "tls1.1") == 0) want_version = TLS11_VERSION;
+    else if (strcmp(argv[2], "tls1.0") == 0) want_version = TLS10_VERSION;
 
     tst_sock ls = socket(AF_INET, SOCK_STREAM, 0);
     if (!tst_sock_ok(ls)) { perror("socket"); return 1; }

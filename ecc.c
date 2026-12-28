@@ -111,19 +111,19 @@ static int jac_dbl(jac *r, const jac *a) {
     if (fe_is_zero(&a->z)) { rv = jac_zero(r); goto out; }
     if (fe_mul(&w, &a->y, &a->z)) goto out;
     if (fe_add(&w, &w, &w)) goto out;
-    if (fe_sqr(&xx, &a->x)) goto out;              
-    if (fe_sqr(&yy, &a->y)) goto out;              
-    if (fe_sqr(&yyyy, &yy)) goto out;              
-    if (fe_sqr(&t, &a->z)) goto out;               
-    if (fe_sqr(&u, &t)) goto out;                  
+    if (fe_sqr(&xx, &a->x)) goto out;
+    if (fe_sqr(&yy, &a->y)) goto out;
+    if (fe_sqr(&yyyy, &yy)) goto out;
+    if (fe_sqr(&t, &a->z)) goto out;
+    if (fe_sqr(&u, &t)) goto out;
     if (fe_add(&t, &a->x, &yy)) goto out;
     if (fe_sqr(&t, &t)) goto out;
     if (fe_sub(&t, &t, &xx)) goto out;
     if (fe_sub(&t, &t, &yyyy)) goto out;
     if (fe_add(&s, &t, &t)) goto out;
-    if (fe_sub(&t, &xx, &u)) goto out;      
-    if (fe_add(&m, &t, &t)) goto out;       
-    if (fe_add(&m, &m, &t)) goto out;       
+    if (fe_sub(&t, &xx, &u)) goto out;
+    if (fe_add(&m, &t, &t)) goto out;
+    if (fe_add(&m, &m, &t)) goto out;
     if (fe_sqr(&t, &m)) goto out;
     if (fe_sub(&t, &t, &s)) goto out;
     if (fe_sub(&t, &t, &s)) goto out;
@@ -132,7 +132,7 @@ static int jac_dbl(jac *r, const jac *a) {
     if (fe_mul(&u, &m, &u)) goto out;
     if (fe_add(&t, &yyyy, &yyyy)) goto out;
     if (fe_add(&t, &t, &t)) goto out;
-    if (fe_add(&t, &t, &t)) goto out;              
+    if (fe_add(&t, &t, &t)) goto out;
     if (fe_sub(&u, &u, &t)) goto out;
     if (assl_bn_copy(&r->y, &u)) goto out;
     rv = assl_bn_copy(&r->z, &w);
@@ -353,13 +353,13 @@ int assl_p256_on_curve(const uint8_t pt[64]) {
     assl_bn_init(&x); assl_bn_init(&y); assl_bn_init(&a); assl_bn_init(&t);
     if (fe_from_be(&x, pt)) goto out;
     if (fe_from_be(&y, pt + 32)) goto out;
-    if (fe_sqr(&t, &y)) goto out;                    
-    if (fe_sqr(&a, &x)) goto out;                    
-    if (fe_mul(&a, &a, &x)) goto out;                
-    if (fe_sub(&a, &a, &x)) goto out;                
+    if (fe_sqr(&t, &y)) goto out;
+    if (fe_sqr(&a, &x)) goto out;
+    if (fe_mul(&a, &a, &x)) goto out;
     if (fe_sub(&a, &a, &x)) goto out;
     if (fe_sub(&a, &a, &x)) goto out;
-    if (fe_add(&a, &a, &B)) goto out;                
+    if (fe_sub(&a, &a, &x)) goto out;
+    if (fe_add(&a, &a, &B)) goto out;
     rv = (fe_cmp(&t, &a) == 0);
 out:
     bn_release(&x, &y, &a, &t, NULL, NULL, NULL, NULL);
@@ -410,7 +410,7 @@ int assl_p256_sign(const uint8_t d[32], const uint8_t digest[32],
     assl_bn_init(&R.x); assl_bn_init(&R.y); assl_bn_init(&R.z);
     assl_bn_init(&rx); assl_bn_init(&ry);
     if (assl_bn_from_bin(&z, digest, 32)) goto out;
-    if (assl_bn_mod(&z, &N, &z)) goto out;           
+    if (assl_bn_mod(&z, &N, &z)) goto out;
     if (assl_bn_from_bin(&kb, d, 32)) goto out;
     if (assl_bn_mod(&kb, &N, &kb)) goto out;
     if (jac_g(&G)) goto out;
@@ -418,16 +418,16 @@ int assl_p256_sign(const uint8_t d[32], const uint8_t digest[32],
         if (rfc6979_k(d, digest, kk)) goto out;
         if (assl_bn_from_bin(&kinv, kk, 32)) goto out;
         if (assl_bn_cmp(&kinv, &N) >= 0 || assl_bn_is_zero(&kinv)) continue;
-        if (jac_mul(&R, &kinv, &G)) goto out;        
+        if (jac_mul(&R, &kinv, &G)) goto out;
         if (jac_to_affine(&R, &rx, &ry)) goto out;
         if (fe_to_be(&rx, rxbytes)) goto out;
         if (assl_bn_from_bin(&rd, rxbytes, 32)) goto out;
-        if (assl_bn_mod(&rd, &N, &rd)) goto out;     
+        if (assl_bn_mod(&rd, &N, &rd)) goto out;
         if (assl_bn_is_zero(&rd)) continue;
-        if (assl_bn_modinv(&kinv, &N, &kinv)) goto out;  
-        if (assl_bn_modmul(&rd, &kb, &N, &tmp)) goto out; 
+        if (assl_bn_modinv(&kinv, &N, &kinv)) goto out;
+        if (assl_bn_modmul(&rd, &kb, &N, &tmp)) goto out;
         if (assl_bn_modadd(&tmp, &z, &N, &tmp)) goto out;
-        if (assl_bn_modmul(&kinv, &tmp, &N, &sn)) goto out; 
+        if (assl_bn_modmul(&kinv, &tmp, &N, &sn)) goto out;
         if (assl_bn_is_zero(&sn)) continue;
         break;
     }
@@ -467,16 +467,16 @@ int assl_p256_verify(const uint8_t q[64], const uint8_t digest[32],
     if (assl_bn_from_bin(&Q.x, q, 32)) goto out;
     if (assl_bn_from_bin(&Q.y, q + 32, 32)) goto out;
     if (assl_bn_set_u32(&Q.z, 1)) goto out;
-    if (assl_bn_modinv(&sb, &N, &w)) goto out;       
-    if (assl_bn_modmul(&z, &w, &N, &u1)) goto out;   
+    if (assl_bn_modinv(&sb, &N, &w)) goto out;
+    if (assl_bn_modmul(&z, &w, &N, &u1)) goto out;
 
 
-    if (assl_bn_modmul(&rb, &w, &N, &u2)) goto out;  
+    if (assl_bn_modmul(&rb, &w, &N, &u2)) goto out;
 
 
-    if (jac_mul(&R, &u1, &G)) goto out;              
+    if (jac_mul(&R, &u1, &G)) goto out;
 
-    if (jac_mul(&add, &u2, &Q)) goto out;            
+    if (jac_mul(&add, &u2, &Q)) goto out;
     if (jac_add(&add, &R, &add)) goto out;
     if (jac_to_affine(&add, &rx, &ry)) goto out;
     if (fe_to_be(&rx, rxbytes)) goto out;
